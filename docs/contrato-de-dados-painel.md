@@ -128,7 +128,7 @@ Só a função `receber-eventos` escreve no banco; o navegador do dono só lê o
 
 - **Chave mestra (`service_role`) nunca sai do servidor.** Não vai no APK nem no site.
 - **Chave por terminal.** Gerada aleatoriamente ao cadastrar o terminal; o servidor guarda só o hash (como o PIN do gerente). Máquina perdida = desativar o terminal.
-- **Vincular a máquina:** na validação, o terminal é cadastrado à mão e a chave é colocada no app. Depois: o dono cadastra o serial no painel, recebe um código de 8 caracteres e o gerente digita em "Conectar ao painel" na Área do Gerente.
+- **Vincular a máquina:** na validação, a LibberPay cadastra só o serial e o CNPJ (`privado.cadastrar_terminal`); nome, telefone e endereço vêm da própria máquina no `ESTABELECIMENTO_ATUALIZADO`, que nunca pode trocar o CNPJ. A chave gerada é colocada no app. Passo a passo em `docs/cadastro-de-cliente.md`. Depois: o dono cadastra o serial no painel, recebe um código de 8 caracteres e o gerente digita em "Conectar ao painel" na Área do Gerente.
 - **RLS (regra por linha):** cada tabela de dados só devolve linhas cujo `estabelecimento_id` está em `acessos` do usuário logado. Sem permissão de inserir, alterar ou apagar pelo site.
 - **Login do dono:** e-mail e senha do Supabase. Na validação, as contas são criadas pela LibberPay.
 - **Região:** projeto Supabase em São Paulo (`sa-east-1`).

@@ -19,7 +19,7 @@ declare
 begin
   insert into public.estabelecimentos (documento, nome_fantasia)
   values ('99999999000199', 'Estac Teste W2') returning id into ea;
-  k := privado.cadastrar_terminal(ea, s, 'Teste W2');
+  k := privado.cadastrar_terminal(s, '99999999000199', 'Teste W2');   -- CNPJ já existe: só liga a máquina
   base := jsonb_build_object('versao', 1, 'ocorridoEm', '2026-11-29T18:00:00Z', 'terminal', s);
 
   r := r || E'\n' || case when length(k) = 43 then '[ok] ' else '[FALHOU] ' end || 'chave gerada com 43 caracteres';
@@ -168,6 +168,43 @@ begin
   update public.terminais set ativo = false where serial = s;
   res := public.receber_eventos(s, k, '[]');
   r := r || E'\n' || case when res ->> 'erro' = 'terminal_desativado' then '[ok] ' else '[FALHOU] ' end || 'terminal desativado recusado';
+
+  -- ===== cliente novo: só serial + CNPJ; nome e endereço vêm da máquina =====
+  k := privado.cadastrar_terminal('TESTE-W2-B', '12.345.678/0001-90', 'Cliente novo');
+  select nome_fantasia into x from public.estabelecimentos where documento = '12345678000190';
+  r := r || E'\n' || case when x = 'Aguardando dados da máquina' then '[ok] ' else '[FALHOU] ' end
+         || 'CNPJ novo (com pontos e traço) cria estabelecimento provisório';
+  lote := jsonb_build_array(jsonb_build_object(
+    'id', 'TESTE-W2-B-ESTAB-1', 'tipo', 'ESTABELECIMENTO_ATUALIZADO', 'versao', 1,
+    'ocorridoEm', '2026-11-29T18:00:00Z', 'terminal', 'TESTE-W2-B', 'dados',
+    jsonb_build_object('documento', '12345678000190', 'nomeFantasia', 'Estacionamento do Zé',
+                       'telefone', '11999990000', 'endereco', 'Rua A, 1')));
+  res := public.receber_eventos('TESTE-W2-B', k, lote);
+  select nome_fantasia || ' / ' || endereco into x from public.estabelecimentos where documento = '12345678000190';
+  r := r || E'\n' || case when x = 'Estacionamento do Zé / Rua A, 1' then '[ok] ' else '[FALHOU] ' end
+         || 'máquina preenche nome e endereço: ' || coalesce(x, '-');
+  k := privado.cadastrar_terminal('TESTE-W2-C', '12345678000190', 'Segunda máquina');
+  select count(*) into n from public.terminais t join public.estabelecimentos e on e.id = t.estabelecimento_id
+   where e.documento = '12345678000190';
+  r := r || E'\n' || case when n = 2 then '[ok] ' else '[FALHOU] ' end || 'segunda máquina do mesmo CNPJ entra no mesmo estabelecimento';
+  begin
+    perform privado.cadastrar_terminal('TESTE-W2-D', '123');
+    r := r || E'\n[FALHOU] CNPJ inválido aceito';
+  exception when others then r := r || E'\n[ok] CNPJ inválido recusado';
+  end;
+
+  -- ===== liberar acesso ao painel =====
+  insert into auth.users (id, email, aud, role)
+  values (gen_random_uuid(), 'dono-teste@exemplo.invalid', 'authenticated', 'authenticated');
+  x := privado.liberar_acesso('Dono-Teste@exemplo.invalid', '12.345.678/0001-90');
+  select count(*) into n from public.acessos a join auth.users u on u.id = a.user_id
+   where u.email = 'dono-teste@exemplo.invalid';
+  r := r || E'\n' || case when n = 1 then '[ok] ' else '[FALHOU] ' end || x;
+  begin
+    perform privado.liberar_acesso('ninguem@exemplo.invalid', '12345678000190');
+    r := r || E'\n[FALHOU] acesso liberado para login inexistente';
+  exception when others then r := r || E'\n[ok] login inexistente recusado';
+  end;
 
   raise exception 'RESULTADO DO TESTE (tudo desfeito):%', r;
 end
