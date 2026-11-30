@@ -1,0 +1,17 @@
+# Dependências e builds
+node_modules/
+dist/
+.vite/
+
+# Segredos — nunca enviar ao GitHub
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
