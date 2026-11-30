@@ -1,0 +1,7 @@
+# Configuração lida pela Supabase CLI (se um dia publicarmos por ela).
+# O importante: a máquina não usa login do Supabase, então a função
+# receber-eventos NÃO exige JWT. Ela confere o terminal pela chave própria.
+project_id = "libberpark"
+
+[functions.receber-eventos]
+verify_jwt = false
