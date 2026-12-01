@@ -84,6 +84,9 @@ export interface Estabelecimento {
   id: string
   nome_fantasia: string
   documento: string
+  /** Vêm da máquina (carga da LibberPay); podem estar vazios. */
+  telefone?: string | null
+  endereco?: string | null
 }
 
 export interface Terminal {

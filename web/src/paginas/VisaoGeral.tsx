@@ -10,10 +10,13 @@ import { statusDoTerminal } from '../componentes/StatusTerminal'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
 import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
 import { EsqueletoResumo } from '../componentes/Carregando'
+import { UltimosDias } from '../componentes/UltimosDias'
+import { somarDias } from '../lib/periodo'
 
 export function VisaoGeral() {
   const estab = useEstabelecimento()
   const [resumo, setResumo] = useState<Resumo | null>(null)
+  const [semana, setSemana] = useState<Resumo | null>(null)
   const [terminais, setTerminais] = useState<Terminal[]>([])
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -25,12 +28,14 @@ export function VisaoGeral() {
     setHoje(dia)
     setCarregando(true)
     try {
-      const [r, t] = await Promise.all([
+      const [r, s, t] = await Promise.all([
         supabase.rpc('resumo_periodo', { p_estabelecimento: estab.id, p_inicio: dia, p_fim: dia }),
+        supabase.rpc('resumo_periodo', { p_estabelecimento: estab.id, p_inicio: somarDias(dia, -6), p_fim: dia }),
         buscarTerminais(estab.id),
       ])
       if (r.error) throw r.error
       setResumo(r.data as Resumo)
+      setSemana(s.error ? null : (s.data as Resumo))
       setTerminais(t)
       setLidoEm(new Date())
       setErro(null)
@@ -92,6 +97,7 @@ export function VisaoGeral() {
             </section>
             <EntradasPorHora r={resumo} variosDias={false} />
           </div>
+          {semana && <UltimosDias r={semana} hoje={hoje} />}
         </>
       )}
     </main>

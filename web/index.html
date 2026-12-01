@@ -8,6 +8,14 @@
     <meta name="theme-color" content="#0B0F14" />
     <meta name="robots" content="noindex" />
     <title>LibberPark</title>
+    <script>
+      // Aplica o tema escolhido antes de desenhar a página (evita piscar claro/escuro).
+      try {
+        var t = localStorage.getItem('libberpark.tema')
+        if (t === 'claro') document.documentElement.setAttribute('data-theme', 'light')
+        if (t === 'escuro') document.documentElement.setAttribute('data-theme', 'dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

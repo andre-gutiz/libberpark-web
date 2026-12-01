@@ -11,6 +11,7 @@ import { Patio } from './paginas/Patio'
 import { Movimentacoes } from './paginas/Movimentacoes'
 import { Relatorios } from './paginas/Relatorios'
 import { Terminais } from './paginas/Terminais'
+import { Configuracoes } from './paginas/Configuracoes'
 import { ErroInesperado } from './paginas/ErroInesperado'
 import { ProvedorAvisos } from './componentes/Aviso'
 
@@ -28,6 +29,7 @@ const rotas = createBrowserRouter([
       { path: 'movimentacoes', element: <Movimentacoes /> },
       { path: 'relatorios', element: <Relatorios /> },
       { path: 'terminais', element: <Terminais /> },
+      { path: 'configuracoes', element: <Configuracoes /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
