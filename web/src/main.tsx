@@ -7,6 +7,11 @@ import { Painel } from './componentes/Painel'
 import { Login } from './paginas/Login'
 import { NovaSenha } from './paginas/NovaSenha'
 import { VisaoGeral } from './paginas/VisaoGeral'
+import { Patio } from './paginas/Patio'
+import { Movimentacoes } from './paginas/Movimentacoes'
+import { Relatorios } from './paginas/Relatorios'
+import { Terminais } from './paginas/Terminais'
+import { ErroInesperado } from './paginas/ErroInesperado'
 
 // Páginas do site. As de dentro de "Painel" exigem login.
 const rotas = createBrowserRouter([
@@ -15,7 +20,14 @@ const rotas = createBrowserRouter([
   {
     path: '/',
     element: <Painel />,
-    children: [{ index: true, element: <VisaoGeral /> }],
+    errorElement: <ErroInesperado />,
+    children: [
+      { index: true, element: <VisaoGeral /> },
+      { path: 'patio', element: <Patio /> },
+      { path: 'movimentacoes', element: <Movimentacoes /> },
+      { path: 'relatorios', element: <Relatorios /> },
+      { path: 'terminais', element: <Terminais /> },
+    ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ])

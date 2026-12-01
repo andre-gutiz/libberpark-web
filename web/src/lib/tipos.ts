@@ -31,6 +31,55 @@ export interface Resumo {
   por_dia: { dia: string; pagamentos: number; total_centavos: number }[]
 }
 
+export type TipoVeiculo = 'CARRO' | 'MOTO' | 'UTILITARIO'
+
+export const ROTULO_TIPO: Record<TipoVeiculo, string> = {
+  CARRO: 'Carro',
+  MOTO: 'Moto',
+  UTILITARIO: 'Utilitário',
+}
+
+/** Uma linha de patio_agora. */
+export interface VeiculoNoPatio {
+  id: string
+  ticket: number
+  placa: string
+  tipo_veiculo: TipoVeiculo
+  entrada_em: string
+  terminal_id: string
+  terminal: string
+}
+
+/** Uma linha de movimentacoes: o ticket com a saída, se já saiu. */
+export interface Movimentacao {
+  id: string
+  terminal: string
+  ticket: number
+  placa: string
+  tipo_veiculo: TipoVeiculo
+  entrada_em: string
+  saida_em: string | null
+  valor_centavos: number | null
+  forma: FormaPaga | 'SEM_COBRANCA' | null
+  id_transacao: string | null
+  confirmado_gerente: boolean | null
+  estornada_em: string | null
+  total: number
+}
+
+/** Filtro de situação da tela Movimentações (o mesmo nome que a função do banco aceita). */
+export type Situacao = FormaPaga | 'SEM_COBRANCA' | 'ESTORNADA' | 'CONFIRMADA_GERENTE' | 'NO_PATIO'
+
+export const ROTULO_SITUACAO: Record<Situacao, string> = {
+  PIX: 'PIX',
+  CREDITO: 'Crédito',
+  DEBITO: 'Débito',
+  SEM_COBRANCA: 'Sem cobrança',
+  ESTORNADA: 'Estornadas',
+  CONFIRMADA_GERENTE: 'Confirmadas pelo gerente',
+  NO_PATIO: 'Ainda no pátio',
+}
+
 export interface Estabelecimento {
   id: string
   nome_fantasia: string
@@ -45,4 +94,5 @@ export interface Terminal {
   versao_app: string | null
   ultimo_contato_em: string | null
   ativo: boolean
+  criado_em?: string
 }

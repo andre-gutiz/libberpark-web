@@ -1,12 +1,21 @@
 // Moldura das telas logadas: barra do topo, escolha do estabelecimento e "Sair".
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, useOutletContext } from 'react-router'
+import { Navigate, NavLink, Outlet, useOutletContext } from 'react-router'
 import { supabase } from '../lib/supabase'
 import type { Estabelecimento } from '../lib/tipos'
 import { useSessao } from '../sessao'
 import { Marca } from './Marca'
 
 const CHAVE_ESCOLHA = 'libberpark.estabelecimento'
+
+/** Itens do menu, na ordem do contrato. */
+const MENU = [
+  { para: '/', texto: 'Visão geral' },
+  { para: '/patio', texto: 'Pátio agora' },
+  { para: '/movimentacoes', texto: 'Movimentações' },
+  { para: '/relatorios', texto: 'Relatórios' },
+  { para: '/terminais', texto: 'Terminais' },
+]
 
 function lerEscolha(): string | null {
   try { return localStorage.getItem(CHAVE_ESCOLHA) } catch { return null }
@@ -64,6 +73,15 @@ export function Painel() {
           </div>
           <button className="botao botao-leve" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
+        <nav className="menu" aria-label="Telas do painel">
+          <div className="menu-dentro">
+            {MENU.map((m) => (
+              <NavLink key={m.para} to={m.para} end={m.para === '/'} className="menu-item">
+                {m.texto}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
       </header>
 
       {erro ? (

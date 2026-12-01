@@ -25,6 +25,8 @@
   --cinza: #EEF2F6;
   --bloco: var(--grafite);   /* bloco escuro do faturamento */
   --barra: #4A5565;
+  --escolha-fundo: var(--grafite);   /* botão escolhido (Dia/Mês/Período) */
+  --escolha-texto: var(--nevoa);
 
   --sucesso: #1E7D45;  --sucesso-fundo: #DFF1E6;
   --erro: #C62828;     --erro-fundo: #FBE3E3;
@@ -51,6 +53,8 @@
     --cinza: var(--grafite3);
     --bloco: var(--grafite3);
     --barra: #7A8594;
+    --escolha-fundo: var(--limao);
+    --escolha-texto: var(--grafite);
     --sucesso: #6FD39A;  --sucesso-fundo: #12331F;
     --erro: #FF8A80;     --erro-fundo: #4A1414;
     --atencao: #FFE6A3;  --atencao-fundo: #3A2C05;
@@ -120,6 +124,21 @@ a { color: inherit; }
 .topo .botao-leve { border-color: var(--grafite4); color: var(--nevoa); }
 .topo .botao-leve:hover { background: var(--grafite3); }
 
+/* Menu das telas: abas no topo; no celular rola para o lado */
+.menu { border-top: 1px solid var(--grafite3); }
+.menu-dentro {
+  max-width: 1120px; margin: 0 auto; padding: 0 8px;
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+}
+.menu-dentro::-webkit-scrollbar { display: none; }
+.menu-item {
+  flex: none; padding: 12px 12px 10px; font-size: 14px; font-weight: 500;
+  color: var(--nevoa-sec); text-decoration: none; border-bottom: 3px solid transparent;
+}
+.menu-item:hover { color: var(--nevoa); }
+.menu-item.active { color: var(--nevoa); border-bottom-color: var(--limao); }
+.menu-item:focus-visible { outline: 3px solid var(--limao); outline-offset: -3px; }
+
 .conteudo { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
 .cabecalho { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cabecalho h1 { font-size: 26px; }
@@ -171,6 +190,61 @@ a { color: inherit; }
 .selo-ok { background: var(--sucesso-fundo); color: var(--sucesso); }
 .selo-atencao { background: var(--atencao-fundo); color: var(--atencao); }
 .selo-erro { background: var(--erro-fundo); color: var(--erro); }
+
+/* ---------- Filtros ---------- */
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+.filtros .campo { flex: 1 1 160px; }
+.filtros .campo-busca { flex: 2 1 240px; }
+.filtros .campo select { min-height: 48px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--contorno); background: var(--cartao); }
+.filtros .campo select:focus { outline: 3px solid var(--limao); outline-offset: 1px; }
+
+/* Botões de escolha (Dia / Mês / Período), como o BotaoEscolha do app */
+.escolhas { display: flex; gap: 6px; background: var(--cinza); padding: 4px; border-radius: 14px; }
+.escolha { flex: 1; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font-weight: 500; cursor: pointer; color: var(--texto-sec); }
+.escolha[aria-pressed="true"] { background: var(--escolha-fundo); color: var(--escolha-texto); }
+.escolha:focus-visible { outline: 3px solid var(--limao); outline-offset: 1px; }
+
+.seletor-periodo {
+  display: flex; align-items: center; gap: 8px; background: var(--cartao); border-radius: 18px;
+  padding: 6px; box-shadow: var(--sombra);
+}
+.seletor-periodo .rotulo-periodo { flex: 1; text-align: center; font-weight: 600; font-family: 'Space Grotesk', sans-serif; font-size: 17px; }
+.seta { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--cinza); cursor: pointer; font-size: 20px; line-height: 1; }
+.seta:disabled { background: transparent; color: var(--contorno); cursor: default; }
+.seta:focus-visible { outline: 3px solid var(--limao); }
+.datas { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.datas .campo { flex: 1 1 150px; }
+
+.barra-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+/* ---------- Tabelas: viram cartões no celular ---------- */
+.tabela { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabela th { text-align: left; font-weight: 600; color: var(--texto-sec); font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--contorno); white-space: nowrap; }
+.tabela td { padding: 10px; border-bottom: 1px solid var(--cinza); vertical-align: top; }
+.tabela tbody tr:hover { background: var(--cinza); }
+.tabela .direita { text-align: right; }
+.tabela .placa { font-family: 'Space Grotesk', sans-serif; font-weight: 600; letter-spacing: .03em; }
+.tabela .fraco { color: var(--texto-sec); font-size: 12px; }
+.riscado { text-decoration: line-through; color: var(--texto-sec); }
+
+@media (max-width: 719px) {
+  .tabela thead { display: none; }
+  .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+  .tabela tr { padding: 10px 12px; border-radius: 14px; background: var(--cinza); margin-bottom: 10px; }
+  .tabela tbody tr:hover { background: var(--cinza); }
+  .tabela td { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; text-align: right; }
+  .tabela td::before { content: attr(data-rotulo); color: var(--texto-sec); text-align: left; font-weight: 500; }
+  .tabela .direita { text-align: right; }
+}
+
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; font-size: 14px; color: var(--texto-sec); }
+.paginacao .botoes { display: flex; gap: 8px; }
+
+.grade-terminais { display: grid; gap: 16px; }
+@media (min-width: 720px) { .grade-terminais { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ficha { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 14px; }
+.ficha dt { color: var(--texto-sec); }
+.ficha dd { margin: 0; }
 
 .carregando { padding: 48px 0; text-align: center; color: var(--texto-sec); }
 .vazio { padding: 32px 16px; text-align: center; color: var(--texto-sec); }
