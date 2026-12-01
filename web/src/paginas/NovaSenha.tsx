@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../sessao'
 import { Marca } from '../componentes/Marca'
+import { Aviso } from '../componentes/Aviso'
+import { Campo } from '../componentes/Campo'
+import { Rodinha } from '../componentes/Carregando'
 
 /** Página aberta pelo link do e-mail de "esqueci a senha". */
 export function NovaSenha() {
@@ -12,6 +15,8 @@ export function NovaSenha() {
   const [repetir, setRepetir] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [erroSenha, setErroSenha] = useState<string | null>(null)
+  const [erroRepetir, setErroRepetir] = useState<string | null>(null)
   /** true depois de salvar: a sessão do link é encerrada e a pessoa vai para o login. */
   const [salva, setSalva] = useState(false)
 
@@ -21,8 +26,11 @@ export function NovaSenha() {
   async function salvar(e: FormEvent) {
     e.preventDefault()
     setErro(null)
-    if (senha.length < 8) return setErro('Use pelo menos 8 caracteres.')
-    if (senha !== repetir) return setErro('As duas senhas não são iguais.')
+    const problemaSenha = !senha ? 'Crie uma senha.' : senha.length < 8 ? `Use pelo menos 8 caracteres (faltam ${8 - senha.length}).` : null
+    const problemaRepetir = !problemaSenha && senha !== repetir ? 'As duas senhas não são iguais.' : null
+    setErroSenha(problemaSenha)
+    setErroRepetir(problemaRepetir)
+    if (problemaSenha || problemaRepetir) return
     setEnviando(true)
     const { error } = await supabase.auth.updateUser({ password: senha })
     setEnviando(false)
@@ -41,33 +49,35 @@ export function NovaSenha() {
 
   let corpo
   if (salva) {
-    corpo = <div className="mensagem mensagem-ok" role="status">Senha salva. Abrindo o login…</div>
+    corpo = <Aviso tipo="ok" titulo="Senha salva.">Abrindo o login…</Aviso>
   } else if (sessao === undefined) {
-    corpo = <p>Conferindo o link…</p>
+    corpo = <p className="linha-carregando"><Rodinha /> Conferindo o link…</p>
   } else if (!sessao || erroNoLink) {
     corpo = (
       <>
-        <div className="mensagem mensagem-erro" role="alert">
-          Este link expirou ou já foi usado. Peça um novo em "Esqueci a senha".
-        </div>
+        <Aviso tipo="erro" titulo="Este link não vale mais.">
+          Ele expirou ou já foi usado. Peça um novo em "Esqueci a senha".
+        </Aviso>
         <Link to="/login" className="botao botao-limao" style={{ textDecoration: 'none' }}>Ir para o login</Link>
       </>
     )
   } else {
     corpo = (
-      <form onSubmit={salvar} style={{ display: 'grid', gap: 16 }}>
+      <form onSubmit={salvar} noValidate style={{ display: 'grid', gap: 16 }}>
         <p>Crie uma senha nova para {sessao.user.email}.</p>
-        <div className="campo">
-          <label htmlFor="senha">Senha nova</label>
-          <input id="senha" type="password" autoComplete="new-password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} />
-        </div>
-        <div className="campo">
-          <label htmlFor="repetir">Repita a senha</label>
-          <input id="repetir" type="password" autoComplete="new-password" required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
-        </div>
-        {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+        <Campo
+          rotulo="Senha nova" type="password" autoComplete="new-password" dica="Pelo menos 8 caracteres."
+          value={senha} erro={erroSenha}
+          onChange={(e) => { setSenha(e.target.value); setErroSenha(null) }}
+        />
+        <Campo
+          rotulo="Repita a senha" type="password" autoComplete="new-password"
+          value={repetir} erro={erroRepetir}
+          onChange={(e) => { setRepetir(e.target.value); setErroRepetir(null) }}
+        />
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
         <button className="botao botao-limao" type="submit" disabled={enviando}>
-          {enviando ? 'Salvando…' : 'Salvar senha'}
+          {enviando ? <><Rodinha /> Salvando…</> : 'Salvar senha'}
         </button>
       </form>
     )

@@ -4,15 +4,16 @@ import { permanencia, plural, reais } from '../lib/formatar'
 import { diaComSemana } from '../lib/periodo'
 import { ROTULO_FORMA, type FormaPaga, type Resumo } from '../lib/tipos'
 import { GraficoPorHora } from './GraficoPorHora'
+import { Aviso } from './Aviso'
 
 const FORMAS: FormaPaga[] = ['DEBITO', 'CREDITO', 'PIX']
 
 export function AvisoSimulados({ r }: { r: Resumo }) {
   if (!r.inclui_simulados) return null
   return (
-    <div className="mensagem mensagem-atencao">
-      <strong>Inclui pagamentos simulados.</strong> Valores de teste: não representam dinheiro recebido.
-    </div>
+    <Aviso tipo="atencao" titulo="Inclui pagamentos simulados.">
+      Valores de teste: não representam dinheiro recebido.
+    </Aviso>
   )
 }
 

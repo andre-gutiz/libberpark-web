@@ -13,6 +13,9 @@ import { useEstabelecimento } from '../componentes/Painel'
 import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { SeletorPeriodo, usePeriodoNaUrl } from '../componentes/SeletorPeriodo'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
+import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
+import { IconeAviso, useAvisos } from '../componentes/Aviso'
+import { EsqueletoTabela, Rodinha } from '../componentes/Carregando'
 
 const POR_PAGINA = 50
 
@@ -41,7 +44,7 @@ export function Movimentacoes() {
   const [erro, setErro] = useState<string | null>(null)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const [exportando, setExportando] = useState(false)
-  const [avisoExportar, setAvisoExportar] = useState<string | null>(null)
+  const avisar = useAvisos()
 
   const { modo, inicio, fim } = periodo
   const chave = [inicio, fim, placa, ticket, situacao, pagina].join('|')
@@ -59,7 +62,7 @@ export function Movimentacoes() {
       setLidoEm(new Date())
       setErro(null)
     } catch {
-      setErro('Não foi possível carregar as movimentações. Tente de novo.')
+      setErro('Não foi possível carregar as movimentações.')
     } finally {
       setCarregando(false)
     }
@@ -99,13 +102,13 @@ export function Movimentacoes() {
   }
 
   async function exportar() {
-    setExportando(true); setAvisoExportar(null)
+    setExportando(true)
     try {
       const todas = await todasAsMovimentacoes(estab.id, periodo, { placa, ticket, situacao })
       baixarArquivo(nomeDoArquivo('movimentacoes', periodo), csvMovimentacoes(todas))
-      setAvisoExportar(`${todas.length.toLocaleString('pt-BR')} movimentações exportadas.`)
+      avisar('ok', `Planilha baixada: ${todas.length.toLocaleString('pt-BR')} movimentações.`)
     } catch {
-      setAvisoExportar('Não foi possível exportar agora. Tente de novo.')
+      avisar('erro', 'Não foi possível exportar agora. Confira a internet e tente de novo.')
     } finally {
       setExportando(false)
     }
@@ -151,12 +154,16 @@ export function Movimentacoes() {
           {temFiltro && <button className="botao botao-leve" style={{ minHeight: 48 }} type="button" onClick={limparFiltros}>Limpar</button>}
         </form>
 
-        {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+        <AvisoDeFalha erro={erro} temDados={!!atuais} lidoEm={lidoEm} carregando={carregando} aoTentar={carregar} />
 
         {!atuais ? (
-          !erro && <div className="carregando">Carregando…</div>
+          !erro && <EsqueletoTabela linhas={10} colunas={8} />
         ) : atuais.length === 0 ? (
-          <p className="vazio">{temFiltro ? 'Nenhuma movimentação com esses filtros no período.' : 'Nenhuma movimentação no período.'}</p>
+          <div className="vazio">
+            <span className="vazio-icone"><IconeAviso tipo="info" /></span>
+            <p>{temFiltro ? 'Nenhuma movimentação com esses filtros no período.' : 'Nenhuma movimentação no período.'}</p>
+            {temFiltro && <button className="botao botao-leve" type="button" onClick={limparFiltros}>Limpar filtros</button>}
+          </div>
         ) : (
           <>
             <div className="barra-acoes" style={{ marginBottom: 8 }}>
@@ -164,10 +171,9 @@ export function Movimentacoes() {
                 {total.toLocaleString('pt-BR')} {total === 1 ? 'ticket' : 'tickets'} · mais recentes primeiro
               </span>
               <button className="botao botao-leve" onClick={exportar} disabled={exportando}>
-                {exportando ? 'Preparando…' : 'Exportar CSV'}
+                {exportando ? <><Rodinha /> Preparando…</> : 'Exportar CSV'}
               </button>
             </div>
-            {avisoExportar && <p className="nota" role="status">{avisoExportar}</p>}
 
             <table className="tabela">
               <thead>

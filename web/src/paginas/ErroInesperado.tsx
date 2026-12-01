@@ -1,5 +1,6 @@
 import { useRouteError } from 'react-router'
 import { Marca } from '../componentes/Marca'
+import { Aviso } from '../componentes/Aviso'
 
 /** Aparece se alguma tela quebrar, no lugar da página técnica de erro. */
 export function ErroInesperado() {
@@ -9,8 +10,9 @@ export function ErroInesperado() {
     <main className="tela-login">
       <div className="caixa-login">
         <Marca />
-        <h1 style={{ fontSize: 22 }}>Algo deu errado nesta tela</h1>
-        <p>Recarregue a página. Se continuar, avise a LibberPay.</p>
+        <Aviso tipo="erro" titulo="Algo deu errado nesta tela.">
+          Recarregue a página. Se continuar, avise a LibberPay.
+        </Aviso>
         <button className="botao botao-limao" onClick={() => window.location.reload()}>Recarregar</button>
       </div>
     </main>

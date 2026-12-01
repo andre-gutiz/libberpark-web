@@ -11,6 +11,9 @@ import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { SeletorPeriodo, usePeriodoNaUrl } from '../componentes/SeletorPeriodo'
 import { AvisoSimulados, BlocoFaturamento, EntradasPorHora, Indicadores, PorDia, PorForma } from '../componentes/Resumo'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
+import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
+import { useAvisos } from '../componentes/Aviso'
+import { EsqueletoResumo, Rodinha } from '../componentes/Carregando'
 
 export function Relatorios() {
   const estab = useEstabelecimento()
@@ -22,7 +25,7 @@ export function Relatorios() {
   const [erro, setErro] = useState<string | null>(null)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const [exportando, setExportando] = useState(false)
-  const [avisoExportar, setAvisoExportar] = useState<string | null>(null)
+  const avisar = useAvisos()
 
   const { inicio, fim } = periodo
   const carregar = useCallback(async () => {
@@ -38,7 +41,7 @@ export function Relatorios() {
       setLidoEm(new Date())
       setErro(null)
     } catch {
-      setErro('Não foi possível carregar o relatório. Tente de novo.')
+      setErro('Não foi possível carregar o relatório.')
     } finally {
       setCarregando(false)
     }
@@ -51,13 +54,13 @@ export function Relatorios() {
   const variosDias = inicio !== fim
 
   async function exportarMovimentacoes() {
-    setExportando(true); setAvisoExportar(null)
+    setExportando(true)
     try {
       const linhas = await todasAsMovimentacoes(estab.id, periodo, {})
       baixarArquivo(nomeDoArquivo('movimentacoes', periodo), csvMovimentacoes(linhas))
-      setAvisoExportar(`${linhas.length.toLocaleString('pt-BR')} movimentações exportadas.`)
+      avisar('ok', `Planilha baixada: ${linhas.length.toLocaleString('pt-BR')} movimentações.`)
     } catch {
-      setAvisoExportar('Não foi possível exportar agora. Tente de novo.')
+      avisar('erro', 'Não foi possível exportar agora. Confira a internet e tente de novo.')
     } finally {
       setExportando(false)
     }
@@ -76,10 +79,10 @@ export function Relatorios() {
 
       <SeletorPeriodo periodo={periodo} hoje={hoje} aoMudar={setPeriodo} />
 
-      {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+      <AvisoDeFalha erro={erro} temDados={!!atual} lidoEm={lidoEm} carregando={carregando} aoTentar={carregar} />
 
       {!atual ? (
-        !erro && <div className="carregando">Carregando…</div>
+        !erro && <EsqueletoResumo />
       ) : (
         <>
           <AvisoSimulados r={atual} />
@@ -103,15 +106,17 @@ export function Relatorios() {
             <div className="barra-acoes" style={{ marginTop: 12, justifyContent: 'flex-start' }}>
               <button
                 className="botao botao-limao"
-                onClick={() => baixarArquivo(nomeDoArquivo('relatorio', periodo), csvResumo(atual, estab.nome_fantasia))}
+                onClick={() => {
+                  baixarArquivo(nomeDoArquivo('relatorio', periodo), csvResumo(atual, estab.nome_fantasia))
+                  avisar('ok', 'Resumo baixado. Procure na pasta Downloads.')
+                }}
               >
                 Baixar resumo
               </button>
               <button className="botao botao-leve" style={{ minHeight: 48 }} onClick={exportarMovimentacoes} disabled={exportando}>
-                {exportando ? 'Preparando…' : 'Baixar movimentações'}
+                {exportando ? <><Rodinha /> Preparando…</> : 'Baixar movimentações'}
               </button>
             </div>
-            {avisoExportar && <p className="nota" role="status" style={{ marginTop: 10 }}>{avisoExportar}</p>}
           </section>
         </>
       )}

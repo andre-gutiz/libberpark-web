@@ -12,6 +12,7 @@ import { Movimentacoes } from './paginas/Movimentacoes'
 import { Relatorios } from './paginas/Relatorios'
 import { Terminais } from './paginas/Terminais'
 import { ErroInesperado } from './paginas/ErroInesperado'
+import { ProvedorAvisos } from './componentes/Aviso'
 
 // Páginas do site. As de dentro de "Painel" exigem login.
 const rotas = createBrowserRouter([
@@ -35,7 +36,9 @@ const rotas = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ProvedorSessao>
-      <RouterProvider router={rotas} />
+      <ProvedorAvisos>
+        <RouterProvider router={rotas} />
+      </ProvedorAvisos>
     </ProvedorSessao>
   </StrictMode>,
 )

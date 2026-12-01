@@ -3,6 +3,7 @@
 // recarregar ou mandar o link mantém a mesma escolha.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { Aviso } from './Aviso'
 import {
   dataValida, inicioDoMes, montarPeriodo, problemaNoPeriodo, rotuloPeriodo, somarDias, somarMeses,
   type Modo, type Periodo,
@@ -87,7 +88,7 @@ export function SeletorPeriodo({ periodo, hoje, aoMudar }: { periodo: Periodo; h
             <input id="ate" type="date" max={hoje} value={ateData} onChange={(e) => setAteData(e.target.value)} />
           </div>
           <button className="botao botao-limao" type="submit" disabled={!!problema}>Ver período</button>
-          {problema && deData && ateData && <div className="mensagem mensagem-erro" style={{ flexBasis: '100%' }}>{problema}</div>}
+          {problema && deData && ateData && <div style={{ flexBasis: '100%' }}><Aviso tipo="erro">{problema}</Aviso></div>}
           {periodo.modo === 'periodo' && !problema && (
             <div className="nota" style={{ flexBasis: '100%' }}>Mostrando: {rotuloPeriodo(periodo, hoje)}</div>
           )}

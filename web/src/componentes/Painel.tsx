@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase'
 import type { Estabelecimento } from '../lib/tipos'
 import { useSessao } from '../sessao'
 import { Marca } from './Marca'
+import { Aviso, IconeAviso } from './Aviso'
+import { EsqueletoResumo, TelaCarregando } from './Carregando'
 
 const CHAVE_ESCOLHA = 'libberpark.estabelecimento'
 
@@ -40,13 +42,13 @@ export function Painel() {
       .order('nome_fantasia')
       .then(({ data, error }) => {
         if (!ativo) return
-        if (error) setErro('Não foi possível carregar seus estabelecimentos. Atualize a página.')
+        if (error) setErro('Confira sua internet e tente de novo.')
         else setLista(data)
       })
     return () => { ativo = false }
   }, [userId])
 
-  if (sessao === undefined) return <div className="carregando">Carregando…</div>
+  if (sessao === undefined) return <TelaCarregando />
   if (!sessao) return <Navigate to="/login" replace />
   if (recuperandoSenha) return <Navigate to="/nova-senha" replace />
 
@@ -85,12 +87,17 @@ export function Painel() {
       </header>
 
       {erro ? (
-        <div className="conteudo"><div className="mensagem mensagem-erro">{erro}</div></div>
+        <div className="conteudo">
+          <Aviso tipo="erro" titulo="Não foi possível abrir o painel." acao={{ texto: 'Tentar de novo', aoClicar: () => window.location.reload() }}>
+            {erro}
+          </Aviso>
+        </div>
       ) : lista === null ? (
-        <div className="carregando">Carregando…</div>
+        <div className="conteudo"><EsqueletoResumo /></div>
       ) : atual === null ? (
         <div className="conteudo">
           <div className="cartao vazio">
+            <span className="vazio-icone"><IconeAviso tipo="info" /></span>
             <h2>Nenhum estacionamento liberado</h2>
             <p>O login {sessao.user.email} ainda não tem acesso a nenhum estacionamento. Fale com a LibberPay.</p>
           </div>

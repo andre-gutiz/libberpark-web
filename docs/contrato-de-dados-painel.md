@@ -115,11 +115,11 @@ A máquina guarda os eventos numa fila e envia em lotes para uma única função
 
 Regras no app (`sincronizacao/`):
 
-1. Ao registrar entrada, saída ou estorno, o evento vai para `fila_envio.json` logo depois de gravar o `patio.json`.
-2. O envio tenta na hora, depois a cada 5 minutos e ao abrir o app. Sem internet, nada trava: a fila espera.
+1. A fila é **calculada a partir do `patio.json`**: todos os eventos que o pátio e o histórico representam, menos os que o servidor já confirmou ou recusou. `fila_envio.json` guarda só esse controle (confirmados, recusados, último envio). Decisão aprovada em 01/12/2026, no lugar de copiar cada evento para a fila na hora.
+2. O envio tenta logo depois de cada gravação do pátio, depois a cada 5 minutos e ao abrir o app. Sem internet, nada trava: a fila espera.
 3. Evento já recebido antes volta como **aceito** (o servidor ignora a duplicata).
 4. Recusado não volta para a fila; fica marcado para aparecer num diagnóstico do gerente.
-5. Se o app cair entre gravar o pátio e gravar a fila, a **reconciliação** ao abrir o app recria os eventos a partir do histórico. Como o id é determinístico, reenviar é seguro.
+5. A **reconciliação** é automática: como a fila sai do pátio, um app que caiu logo depois de gravar envia tudo ao reabrir. Se o `fila_envio.json` se perder, tudo é reenviado; como o id é determinístico, reenviar é seguro.
 6. O envio nunca bloqueia a operação nem a cobrança ("um extra nunca derruba a ação principal").
 
 ## Segurança, acesso e LGPD

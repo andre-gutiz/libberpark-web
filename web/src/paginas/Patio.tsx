@@ -6,6 +6,8 @@ import { ROTULO_TIPO, type TipoVeiculo, type Terminal, type VeiculoNoPatio } fro
 import { useEstabelecimento } from '../componentes/Painel'
 import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
+import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
+import { EsqueletoIndicadores, EsqueletoTabela } from '../componentes/Carregando'
 
 /** Parado há mais que isso ganha destaque (pode ser esquecido ou saída não registrada). */
 const MUITO_TEMPO_MIN = 24 * 60
@@ -42,7 +44,7 @@ export function Patio() {
       setLidoEm(new Date())
       setErro(null)
     } catch {
-      setErro('Não foi possível atualizar agora. A lista abaixo pode estar desatualizada.')
+      setErro('Não foi possível carregar o pátio.')
     } finally {
       setCarregando(false)
     }
@@ -76,10 +78,10 @@ export function Patio() {
         aoAtualizar={carregar}
       />
 
-      {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+      <AvisoDeFalha erro={erro} temDados={!!veiculos} lidoEm={lidoEm} carregando={carregando} aoTentar={carregar} />
 
       {!veiculos || !lidoEm ? (
-        !erro && <div className="carregando">Carregando…</div>
+        !erro && <><EsqueletoIndicadores /><section className="cartao"><EsqueletoTabela colunas={5} /></section></>
       ) : (
         <>
           <div className="grade-indicadores">

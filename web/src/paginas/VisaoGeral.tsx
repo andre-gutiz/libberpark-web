@@ -8,6 +8,8 @@ import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { AvisoSimulados, BlocoFaturamento, EntradasPorHora, Indicadores, PorForma } from '../componentes/Resumo'
 import { statusDoTerminal } from '../componentes/StatusTerminal'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
+import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
+import { EsqueletoResumo } from '../componentes/Carregando'
 
 export function VisaoGeral() {
   const estab = useEstabelecimento()
@@ -33,7 +35,7 @@ export function VisaoGeral() {
       setLidoEm(new Date())
       setErro(null)
     } catch {
-      setErro('Não foi possível atualizar agora. Os números abaixo podem estar desatualizados.')
+      setErro('Não foi possível carregar os números de hoje.')
     } finally {
       setCarregando(false)
     }
@@ -52,10 +54,10 @@ export function VisaoGeral() {
         aoAtualizar={carregar}
       />
 
-      {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+      <AvisoDeFalha erro={erro} temDados={!!resumo} lidoEm={lidoEm} carregando={carregando} aoTentar={carregar} />
 
       {!resumo || !lidoEm ? (
-        !erro && <div className="carregando">Carregando…</div>
+        !erro && <EsqueletoResumo />
       ) : (
         <>
           <AvisoSimulados r={resumo} />

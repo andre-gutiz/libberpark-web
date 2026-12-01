@@ -7,6 +7,9 @@ import { useEstabelecimento } from '../componentes/Painel'
 import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { statusDoTerminal } from '../componentes/StatusTerminal'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
+import { AvisoDeFalha } from '../componentes/AvisoDeFalha'
+import { IconeAviso } from '../componentes/Aviso'
+import { EsqueletoCartoes } from '../componentes/Carregando'
 
 export function Terminais() {
   const estab = useEstabelecimento()
@@ -22,7 +25,7 @@ export function Terminais() {
       setLidoEm(new Date())
       setErro(null)
     } catch {
-      setErro('Não foi possível carregar as máquinas. Tente de novo.')
+      setErro('Não foi possível carregar as máquinas.')
     } finally {
       setCarregando(false)
     }
@@ -41,12 +44,15 @@ export function Terminais() {
         aoAtualizar={carregar}
       />
 
-      {erro && <div className="mensagem mensagem-erro" role="alert">{erro}</div>}
+      <AvisoDeFalha erro={erro} temDados={!!terminais} lidoEm={lidoEm} carregando={carregando} aoTentar={carregar} />
 
       {!terminais || !lidoEm ? (
-        !erro && <div className="carregando">Carregando…</div>
+        !erro && <EsqueletoCartoes />
       ) : terminais.length === 0 ? (
-        <div className="cartao vazio">Nenhuma máquina cadastrada. Fale com a LibberPay para conectar a sua.</div>
+        <div className="cartao vazio">
+          <span className="vazio-icone"><IconeAviso tipo="info" /></span>
+          <p>Nenhuma máquina cadastrada. Fale com a LibberPay para conectar a sua.</p>
+        </div>
       ) : (
         <div className="grade-terminais">
           {terminais.map((t) => {
