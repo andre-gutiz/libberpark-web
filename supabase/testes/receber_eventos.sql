@@ -163,6 +163,8 @@ begin
   res := public.receber_eventos(s, k, lote);
   select versao_app || ' / ' || (ultimo_contato_em is not null)::text into x from public.terminais where serial = s;
   r := r || E'\n' || case when x = '1.2.3 / true' then '[ok] ' else '[FALHOU] ' end || 'status atualiza versão e último contato';
+  r := r || E'\n' || case when res -> 'remotos' -> 'entradas' = '[]'::jsonb then '[ok] ' else '[FALHOU] ' end
+         || 'resposta traz "remotos" vazio quando o site não fez nada (O1)';
 
   -- ===== terminal desativado =====
   update public.terminais set ativo = false where serial = s;
