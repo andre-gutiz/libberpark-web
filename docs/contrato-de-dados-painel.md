@@ -71,7 +71,7 @@ Todo evento tem o mesmo envelope; só o bloco `dados` muda conforme o tipo.
 | `ENTRADA_REGISTRADA` | `<serial>-ENTRADA-<ticket>` | `ticket`, `placa`, `tipoVeiculo`, `entradaEm` |
 | `SAIDA_REGISTRADA` | `<serial>-SAIDA-<ticket>` | `ticket`, `placa`, `tipoVeiculo`, `entradaEm`, `saidaEm`, `valorCentavos`, `forma`, `idTransacao`, `confirmadoGerente` |
 | `VENDA_ESTORNADA` | `<serial>-ESTORNO-<idTransacao>` | `idTransacao`, `estornadaEm` |
-| `TARIFAS_ALTERADAS` | `<serial>-TARIFAS-<versao>` | `versao`, `configuracao` |
+| `TARIFAS_ALTERADAS` | `<serial>-TARIFAS-<versao>` | `versao` (segundos desde 1970 da última alteração da tabela), `configuracao` (= `ConfiguracaoTarifas.paraJson`) |
 | `ESTABELECIMENTO_ATUALIZADO` | `<serial>-ESTAB-<data da carga>` | `documento`, `nomeFantasia`, `telefone`, `endereco` |
 | `TERMINAL_STATUS` | `<serial>-STATUS-<minuto>` | `versaoApp`, `ambiente`, `veiculosNoPatio` |
 
@@ -170,6 +170,32 @@ Decisões em aberto:
 - [ ] Prazo de guarda das placas no servidor (LGPD)
 - [ ] Quem cria e administra as contas dos donos
 - [ ] Um dono pode ver mais de um estabelecimento (filiais)?
+
+## Operação pelo site (proposta de 02/12/2026, aguardando aprovação)
+
+Pedido do gestor: o dono poder dar **entrada e saída pelo site**, para estacionamentos que cobram em outra máquina ou em dinheiro mas querem usar o LibberPark para acompanhar o pátio e o caixa. Isso muda a regra "o site só lê".
+
+Escolhas do André (02/12/2026, revisadas no mesmo dia):
+
+- **Um pátio só, um ticket só.** O site dá baixa em qualquer ticket da A960 **pelo mesmo número impresso**; não existe "ticket do site" separado.
+- **Entrada pelo site** entra no mesmo pátio (aparece também na A960 e pode sair na máquina ou no site). O número vem de uma **faixa reservada** da mesma máquina, a partir de **900001**, para nunca repetir os números que a A960 dá sozinha sem internet (1, 2, 3…).
+- O valor sai da **tabela de preços** (mesma conta do app); quem opera marca a forma: Dinheiro, Cartão em outra máquina, PIX em outra máquina ou Sem cobrança.
+- **Tabela editável no site e na máquina; vale a alteração mais recente.** A versão é o momento em que foi salva; o painel mostra quem alterou (site ou máquina) e quando.
+- **Dono e gerente** podem operar.
+
+Como fica:
+
+1. **Escrita pelo site:** funções do banco `registrar_entrada_web`, `registrar_saida_web` e `salvar_tarifas_web` conferem o acesso do login (nada de escrita direta nas tabelas). Os ids continuam os do contrato (`<serial>-ENTRADA-<ticket>`, `<serial>-SAIDA-<ticket>`, `<serial>-TARIFAS-<versao>`), então clicar duas vezes não duplica.
+2. **Numeração da entrada pelo site:** o banco guarda o próximo número da faixa 900001+ de cada máquina e entrega um por vez (dois cliques ao mesmo tempo nunca pegam o mesmo número). Estacionamento **sem A960** ganha uma máquina virtual `WEB-<CNPJ>`, sem chave, só para numerar.
+3. **Formas novas:** `DINHEIRO`, `CARTAO_EXTERNO`, `PIX_EXTERNO`, além das atuais. Contam no faturamento, separadas no relatório ("recebido fora da A960").
+4. **A máquina fica sabendo:** a resposta da `receber-eventos` passa a trazer o que o site fez para aquela máquina: **entradas** (o carro entra no pátio da A960 com o número 900001+), **baixas** (o carro sai do pátio dela com a forma informada) e a **tabela** mais nova. O Caixa da máquina passa a mostrar as formas novas, e os números continuam batendo com o painel.
+5. **Sem internet na A960:** ela só fica sabendo quando a conexão voltar. Se nesse meio-tempo der saída num carro que o site já baixou, **vale a primeira saída**; a segunda vira um aviso no painel ("saída em duplicidade") para o dono conferir — o servidor nunca soma as duas.
+
+Etapas propostas (uma por vez, com teste e commit):
+
+- **O1 Banco:** formas novas, faixa 900001+, máquina virtual para quem não tem A960, funções de escrita, resposta da `receber-eventos` com o que o site fez, aviso de duplicidade; testes de acesso (dono de outro estabelecimento não escreve).
+- **O2 Site:** no Pátio agora, **tocar num veículo abre o menu dele** (ticket, placa, entrada, tempo parado, valor pela tabela e "Dar saída" com a forma de pagamento); botão "Dar entrada"; tabela de preços editável em Configurações.
+- **O3 App:** aplicar no pátio as entradas e baixas feitas no site, aceitar tickets 900001+, baixar a tabela mais nova e mostrar as formas novas no Caixa.
 
 ## Ordem de construção no Claude Code
 

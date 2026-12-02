@@ -14,6 +14,8 @@ import { useAvisos } from '../componentes/Aviso'
 import { Icone, type NomeIcone } from '../componentes/Icone'
 import { Rodinha } from '../componentes/Carregando'
 import { statusDoTerminal } from '../componentes/StatusTerminal'
+import { TabelaPrecos, type TabelaDaMaquina } from '../componentes/TabelaPrecos'
+import { lerConfiguracao } from '../lib/tarifas'
 
 const TEMAS: { valor: Tema; titulo: string; texto: string; icone: NomeIcone }[] = [
   { valor: 'auto', titulo: 'Automático', texto: 'Igual ao aparelho', icone: 'automatico' },
@@ -43,13 +45,19 @@ export function Configuracoes() {
   const userId = sessao?.user.id
 
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
+  const [tabelas, setTabelas] = useState<TabelaDaMaquina[] | null>(null)
 
   const carregar = useCallback(async () => {
-    const [t, a] = await Promise.all([
-      buscarTerminais(estab.id).catch(() => []),
+    const [t, a, tf] = await Promise.all([
+      buscarTerminais(estab.id).catch(() => [] as Terminal[]),
       supabase.from('acessos').select('papel').eq('estabelecimento_id', estab.id).eq('user_id', userId ?? '').maybeSingle(),
+      supabase.from('tarifas').select('terminal_id, configuracao, recebido_em').eq('estabelecimento_id', estab.id),
     ])
     setTerminais(t)
+    if (!tf.error) {
+      const nome = (id: string) => { const m = t.find((x) => x.id === id); return m ? (m.apelido ?? m.serial) : 'Máquina' }
+      setTabelas((tf.data ?? []).map((x) => ({ maquina: nome(x.terminal_id), recebidoEm: x.recebido_em, regras: lerConfiguracao(x.configuracao) })))
+    }
     setPapel(a.data?.papel ?? null)
     setLidoEm(new Date())
   }, [estab.id, userId])
@@ -75,7 +83,7 @@ export function Configuracoes() {
       <div className="cabecalho">
         <div>
           <h1>Configurações</h1>
-          <div className="sub">Aparência do painel e dados para consulta</div>
+          <div className="sub">Aparência do painel, tabela de preços e dados para consulta</div>
         </div>
       </div>
 
@@ -145,6 +153,8 @@ export function Configuracoes() {
           <p className="nota nota-rodape">"Trocar senha" envia um link para o seu e-mail.</p>
         </section>
       </div>
+
+      <TabelaPrecos tabelas={tabelas} />
 
       <section className="cartao" aria-labelledby="t-maquinas">
         <div className="secao-titulo">
