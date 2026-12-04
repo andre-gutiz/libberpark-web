@@ -1,12 +1,23 @@
 // Formato dos dados que o painel lê do banco.
 
-export type FormaPaga = 'DEBITO' | 'CREDITO' | 'PIX'
+/** Formas pagas: as três da A960 e as três de fora dela (registradas pelo site). */
+export type FormaPaga = 'DEBITO' | 'CREDITO' | 'PIX' | 'DINHEIRO' | 'CARTAO_EXTERNO' | 'PIX_EXTERNO'
 
 export const ROTULO_FORMA: Record<FormaPaga, string> = {
   DEBITO: 'Débito',
   CREDITO: 'Crédito',
   PIX: 'PIX',
+  DINHEIRO: 'Dinheiro',
+  CARTAO_EXTERNO: 'Cartão (outra máquina)',
+  PIX_EXTERNO: 'PIX (outra máquina)',
 }
+
+/** Formas que aparecem sempre no resumo (as da A960); as de fora só quando houver movimento. */
+export const FORMAS_A960: FormaPaga[] = ['DEBITO', 'CREDITO', 'PIX']
+export const FORMAS_EXTERNAS: FormaPaga[] = ['DINHEIRO', 'CARTAO_EXTERNO', 'PIX_EXTERNO']
+
+/** O que o site pode marcar ao dar saída. */
+export type FormaSite = 'DINHEIRO' | 'CARTAO_EXTERNO' | 'PIX_EXTERNO' | 'SEM_COBRANCA'
 
 /** O que a função resumo_periodo devolve (mesmos campos do ResumoCaixa do app). */
 export interface Resumo {
@@ -16,7 +27,9 @@ export interface Resumo {
   pagamentos_recebidos: number
   saidas: number
   saidas_sem_cobranca: number
-  por_forma: Record<FormaPaga, { quantidade: number; total_centavos: number }>
+  /** As formas de fora da A960 podem faltar se o banco for antigo. */
+  por_forma: Partial<Record<FormaPaga, { quantidade: number; total_centavos: number }>> &
+    Record<'DEBITO' | 'CREDITO' | 'PIX', { quantidade: number; total_centavos: number }>
   ticket_medio_centavos: number | null
   permanencia_media_minutos: number | null
   entradas: number
@@ -74,6 +87,9 @@ export const ROTULO_SITUACAO: Record<Situacao, string> = {
   PIX: 'PIX',
   CREDITO: 'Crédito',
   DEBITO: 'Débito',
+  DINHEIRO: 'Dinheiro',
+  CARTAO_EXTERNO: 'Cartão (outra máquina)',
+  PIX_EXTERNO: 'PIX (outra máquina)',
   SEM_COBRANCA: 'Sem cobrança',
   ESTORNADA: 'Estornadas',
   CONFIRMADA_GERENTE: 'Confirmadas pelo gerente',
@@ -98,4 +114,14 @@ export interface Terminal {
   ultimo_contato_em: string | null
   ativo: boolean
   criado_em?: string
+  /** Máquina virtual "Site" (estacionamento sem A960). */
+  virtual?: boolean
+}
+
+/** Aviso para o dono conferir (ex.: saída em duplicidade). */
+export interface AvisoDono {
+  id: number
+  tipo: 'SAIDA_DUPLICADA'
+  mensagem: string
+  criado_em: string
 }

@@ -13,6 +13,8 @@ export function CabecalhoPagina(props: {
   lidoEm: Date | null
   carregando: boolean
   aoAtualizar: () => void
+  /** Botões extras da tela (ex.: "Dar entrada"), ao lado do Atualizar. */
+  acoes?: ReactNode
 }) {
   return (
     <div className="cabecalho">
@@ -27,6 +29,7 @@ export function CabecalhoPagina(props: {
           {props.ultimoContato ? `Dados recebidos até ${dataHoraEmSaoPaulo(props.ultimoContato)}` : 'Nenhuma máquina enviou dados ainda'}
           {props.lidoEm && <><br />Página atualizada às {horaEmSaoPaulo(props.lidoEm)}</>}
         </span>
+        {props.acoes}
         <button className="botao botao-leve" onClick={props.aoAtualizar} disabled={props.carregando}>
           {props.carregando ? <><Rodinha /> Atualizando…</> : (
             <>

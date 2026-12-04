@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react'
 import { useAtualizacaoAutomatica } from '../lib/useAtualizacaoAutomatica'
 import { Link } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { dataHoraEmSaoPaulo } from '../lib/formatar'
 import { buscarTerminais } from '../lib/dados'
 import { lerTema, gravarTema, type Tema } from '../lib/tema'
 import type { Terminal } from '../lib/tipos'
@@ -48,15 +47,30 @@ export function Configuracoes() {
   const [tabelas, setTabelas] = useState<TabelaDaMaquina[] | null>(null)
 
   const carregar = useCallback(async () => {
-    const [t, a, tf] = await Promise.all([
-      buscarTerminais(estab.id).catch(() => [] as Terminal[]),
+    const [todos, a, tf] = await Promise.all([
+      buscarTerminais(estab.id, true).catch(() => [] as Terminal[]),
       supabase.from('acessos').select('papel').eq('estabelecimento_id', estab.id).eq('user_id', userId ?? '').maybeSingle(),
-      supabase.from('tarifas').select('terminal_id, configuracao, recebido_em').eq('estabelecimento_id', estab.id),
+      supabase.from('tarifas').select('terminal_id, configuracao, recebido_em, origem').eq('estabelecimento_id', estab.id),
     ])
-    setTerminais(t)
+    const maquinas = todos.filter((x) => !x.virtual)
+    setTerminais(maquinas)
     if (!tf.error) {
-      const nome = (id: string) => { const m = t.find((x) => x.id === id); return m ? (m.apelido ?? m.serial) : 'Máquina' }
-      setTabelas((tf.data ?? []).map((x) => ({ maquina: nome(x.terminal_id), recebidoEm: x.recebido_em, regras: lerConfiguracao(x.configuracao) })))
+      const daMaquina = (id: string) => (tf.data ?? []).find((x) => x.terminal_id === id)
+      const montar = (terminalId: string | null, nome: string, linha: ReturnType<typeof daMaquina>, daA960: boolean): TabelaDaMaquina => ({
+        terminalId, maquina: nome, daA960,
+        recebidoEm: linha?.recebido_em ?? null,
+        origem: (linha?.origem as TabelaDaMaquina['origem']) ?? null,
+        regras: linha ? lerConfiguracao(linha.configuracao) : [],
+      })
+      const ativas = maquinas.filter((m) => m.ativo)
+      if (ativas.length > 0) {
+        // uma tabela por A960
+        setTabelas(ativas.map((m) => montar(m.id, m.apelido ?? m.serial, daMaquina(m.id), true)))
+      } else {
+        // sem A960: a tabela fica na máquina virtual "Site"
+        const virtual = todos.find((x) => x.virtual)
+        setTabelas([montar(null, 'Site', virtual ? daMaquina(virtual.id) : undefined, false)])
+      }
     }
     setPapel(a.data?.papel ?? null)
     setLidoEm(new Date())
@@ -115,46 +129,39 @@ export function Configuracoes() {
         <section className="cartao" aria-labelledby="t-estab">
           <div className="secao-titulo">
             <span className="secao-icone"><Icone nome="predio" /></span>
-            <div>
-              <h2 id="t-estab">Estabelecimento</h2>
-              <p className="nota">Vem da máquina, pela carga da LibberPay.</p>
-            </div>
+            <h2 id="t-estab">Estabelecimento</h2>
           </div>
           <dl className="ficha">
             <dt>Nome</dt><dd>{estab.nome_fantasia}</dd>
             <dt>CNPJ</dt><dd className="numero">{formatarDocumento(estab.documento)}</dd>
-            <dt>Telefone</dt><dd>{estab.telefone || <span className="fraco">Não informado</span>}</dd>
-            <dt>Endereço</dt><dd>{estab.endereco || <span className="fraco">Não informado</span>}</dd>
+            {estab.telefone && <><dt>Telefone</dt><dd>{estab.telefone}</dd></>}
+            {estab.endereco && <><dt>Endereço</dt><dd>{estab.endereco}</dd></>}
           </dl>
-          <p className="nota nota-rodape">Para corrigir algum dado, fale com a LibberPay.</p>
+          <p className="nota nota-rodape">Algum dado errado? Fale com a LibberPay.</p>
         </section>
 
         <section className="cartao" aria-labelledby="t-conta">
           <div className="secao-titulo">
             <span className="secao-icone"><Icone nome="usuario" /></span>
-            <div>
-              <h2 id="t-conta">Minha conta</h2>
-              <p className="nota">Quem está usando o painel agora.</p>
-            </div>
+            <h2 id="t-conta">Minha conta</h2>
           </div>
           <dl className="ficha">
             <dt>E-mail</dt><dd style={{ overflowWrap: 'anywhere' }}>{email}</dd>
-            <dt>Acesso</dt><dd>{papel ? `${ROTULO_PAPEL[papel] ?? papel} · somente leitura` : '—'}</dd>
-            {sessao?.user.last_sign_in_at && <><dt>Último login</dt><dd>{dataHoraEmSaoPaulo(sessao.user.last_sign_in_at)}</dd></>}
+            <dt>Acesso</dt><dd>{papel ? (ROTULO_PAPEL[papel] ?? papel) : '—'}</dd>
           </dl>
           <div className="barra-acoes" style={{ marginTop: 16, justifyContent: 'flex-start' }}>
-            <button type="button" className="botao botao-leve" onClick={pedirLinkSenha} disabled={enviandoLink}>
+            <button type="button" className="botao botao-leve" onClick={pedirLinkSenha} disabled={enviandoLink}
+              title="Envia um link para o seu e-mail">
               {enviandoLink ? <><Rodinha /> Enviando…</> : <><Icone nome="chave" tamanho={16} /> Trocar senha</>}
             </button>
             <button type="button" className="botao botao-leve" onClick={() => supabase.auth.signOut()}>
               <Icone nome="sair" tamanho={16} /> Sair
             </button>
           </div>
-          <p className="nota nota-rodape">"Trocar senha" envia um link para o seu e-mail.</p>
         </section>
       </div>
 
-      <TabelaPrecos tabelas={tabelas} />
+      <TabelaPrecos tabelas={tabelas} estabelecimentoId={estab.id} aoSalvar={() => void carregar()} />
 
       <section className="cartao" aria-labelledby="t-maquinas">
         <div className="secao-titulo">
@@ -195,8 +202,8 @@ export function Configuracoes() {
           <div>
             <h2 id="t-seguranca">Seus dados</h2>
             <p className="nota">
-              O painel só mostra informações: nada do que você faz aqui muda a máquina. Cada login vê apenas os
-              estacionamentos liberados para ele, e nenhum dado de cartão é guardado (só a forma de pagamento).
+              Entradas, saídas e mudanças na tabela feitas aqui chegam à máquina no próximo envio dela. Cada login vê e
+              opera apenas os estacionamentos liberados para ele, e nenhum dado de cartão é guardado (só a forma de pagamento).
             </p>
           </div>
         </div>

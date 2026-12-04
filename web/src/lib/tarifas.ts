@@ -75,6 +75,111 @@ export function linhasDa(r: RegraTarifa): { rotulo: string; valor: string }[] {
   return linhas
 }
 
+// ------------------------------------------------------------------ edição (igual ao ModelosTarifa do app)
+
+export type ModeloEditavel = 'VALOR_FIXO' | 'POR_HORA' | 'HORA_COM_DIARIA'
+
+export const MODELOS: { valor: ModeloEditavel; titulo: string; descricao: string }[] = [
+  { valor: 'VALOR_FIXO', titulo: 'Valor fixo', descricao: 'Um valor único, não importa o tempo' },
+  { valor: 'POR_HORA', titulo: 'Por hora', descricao: 'Primeira hora e valor por período adicional' },
+  { valor: 'HORA_COM_DIARIA', titulo: 'Por hora com diária máxima', descricao: 'Como o por hora, mas nunca passa de um teto em 24 h' },
+]
+
+export const PERIODOS_ADICIONAIS = [15, 30, 60]
+
+/** Campos do formulário (centavos e minutos), como CamposTarifa no app. */
+export interface CamposTarifa {
+  toleranciaMin: number
+  valorCentavos: number
+  adicionalACadaMin: number
+  adicionalCentavos: number
+  tetoCentavos: number
+}
+
+export const CAMPOS_VAZIOS: CamposTarifa = { toleranciaMin: 0, valorCentavos: 0, adicionalACadaMin: 60, adicionalCentavos: 0, tetoCentavos: 0 }
+
+/** Monta a regra a partir do modelo e dos campos. Lança Error com a mensagem para a tela. */
+export function montarRegra(veiculo: TipoVeiculo, modelo: ModeloEditavel, c: CamposTarifa): RegraTarifa {
+  if (!(c.toleranciaMin >= 0 && c.toleranciaMin <= 120)) throw new Error('A tolerância precisa estar entre 0 e 120 minutos.')
+  if (!(c.valorCentavos > 0)) throw new Error('Informe um valor maior que zero.')
+  if (modelo === 'VALOR_FIXO') {
+    return {
+      veiculo, toleranciaEntradaMin: c.toleranciaMin,
+      faixas: [{ ateMin: UM_DIA_MIN, valorCentavos: c.valorCentavos }], adicional: null, teto24hCentavos: c.valorCentavos,
+    }
+  }
+  if (!(c.adicionalCentavos > 0)) throw new Error('Informe o valor do período adicional.')
+  if (!PERIODOS_ADICIONAIS.includes(c.adicionalACadaMin)) throw new Error('O período adicional precisa ser de 15, 30 ou 60 minutos.')
+  let teto: number | null = null
+  if (modelo === 'HORA_COM_DIARIA') {
+    if (c.tetoCentavos < c.valorCentavos) throw new Error('A diária máxima não pode ser menor que o valor da 1ª hora.')
+    teto = c.tetoCentavos
+  }
+  return {
+    veiculo, toleranciaEntradaMin: c.toleranciaMin,
+    faixas: [{ ateMin: UMA_HORA_MIN, valorCentavos: c.valorCentavos }],
+    adicional: { aCadaMin: c.adicionalACadaMin, valorCentavos: c.adicionalCentavos },
+    teto24hCentavos: teto,
+  }
+}
+
+/** Abre o formulário preenchido. Null se a regra for personalizada (feita de outro jeito). */
+export function identificarRegra(r: RegraTarifa): { modelo: ModeloEditavel; campos: CamposTarifa } | null {
+  const m = modeloDa(r)
+  const f = r.faixas[0]
+  if (m === 'Valor fixo') return { modelo: 'VALOR_FIXO', campos: { ...CAMPOS_VAZIOS, toleranciaMin: r.toleranciaEntradaMin, valorCentavos: f.valorCentavos } }
+  if (m === 'Por hora' || m === 'Por hora com diária máxima') {
+    return {
+      modelo: m === 'Por hora' ? 'POR_HORA' : 'HORA_COM_DIARIA',
+      campos: {
+        toleranciaMin: r.toleranciaEntradaMin, valorCentavos: f.valorCentavos,
+        adicionalACadaMin: r.adicional!.aCadaMin, adicionalCentavos: r.adicional!.valorCentavos,
+        tetoCentavos: r.teto24hCentavos ?? 0,
+      },
+    }
+  }
+  return null
+}
+
+/** Configuração completa no formato do app (ConfiguracaoTarifas.paraJson). */
+export function paraConfiguracao(regras: RegraTarifa[]) {
+  return {
+    versao: 1,
+    regras: regras.map((r) => ({
+      veiculo: r.veiculo,
+      toleranciaEntradaMin: r.toleranciaEntradaMin,
+      faixas: r.faixas,
+      adicional: r.adicional,
+      teto24hCentavos: r.teto24hCentavos,
+      toleranciaSaidaMin: 0,
+    })),
+  }
+}
+
+/**
+ * Resumo em linguagem simples, para a tela: o preço principal e, menor, o resto.
+ * Ex.: "R$ 1,00 na 1ª hora" / "+ R$ 5,00 a cada 30 min · máximo R$ 50,00 por dia".
+ */
+export function resumoDa(r: RegraTarifa): { principal: string; detalhe: string } {
+  const extras: string[] = []
+  let principal: string
+  const m = modeloDa(r)
+  if (m === 'Valor fixo') {
+    principal = `${reais(r.faixas[0].valorCentavos)} fixo`
+    extras.push('vale por até 24 h')
+  } else if (m === 'Por hora' || m === 'Por hora com diária máxima') {
+    principal = `${reais(r.faixas[0].valorCentavos)} na 1ª hora`
+    extras.push(`+ ${reais(r.adicional!.valorCentavos)} a cada ${r.adicional!.aCadaMin} min`)
+    if (r.teto24hCentavos !== null) extras.push(`máximo ${reais(r.teto24hCentavos)} por dia`)
+  } else {
+    const f = r.faixas[0]
+    principal = f ? `${reais(f.valorCentavos)} até ${f.ateMin} min` : 'Tabela personalizada'
+    extras.push('tabela personalizada')
+  }
+  if (r.toleranciaEntradaMin > 0) extras.push(`${r.toleranciaEntradaMin} min grátis`)
+  return { principal, detalhe: extras.join(' · ') }
+}
+
 /** Valor de um período de até 24 h (faixas + adicional). */
 function valorDoPeriodo(r: RegraTarifa, minutos: number): number {
   const faixa = r.faixas.find((f) => minutos <= f.ateMin)

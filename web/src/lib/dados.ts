@@ -2,15 +2,19 @@
 import { supabase } from './supabase'
 import type { Terminal } from './tipos'
 
-/** Máquinas do estabelecimento (nunca pede a chave: o banco nem deixa). */
-export async function buscarTerminais(estabelecimentoId: string): Promise<Terminal[]> {
+/**
+ * Máquinas do estabelecimento (nunca pede a chave: o banco nem deixa).
+ * A máquina virtual "Site" (de quem não tem A960) fica de fora, a não ser que [incluirVirtual].
+ */
+export async function buscarTerminais(estabelecimentoId: string, incluirVirtual = false): Promise<Terminal[]> {
   const { data, error } = await supabase
     .from('terminais')
-    .select('id, serial, apelido, ambiente, versao_app, ultimo_contato_em, ativo, criado_em')
+    .select('id, serial, apelido, ambiente, versao_app, ultimo_contato_em, ativo, criado_em, virtual')
     .eq('estabelecimento_id', estabelecimentoId)
     .order('serial')
   if (error) throw error
-  return data as Terminal[]
+  const lista = data as Terminal[]
+  return incluirVirtual ? lista : lista.filter((t) => !t.virtual)
 }
 
 /** Último contato de qualquer máquina: até quando o painel tem dados. */

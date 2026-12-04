@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { dataHoraEmSaoPaulo } from './formatar'
 import { montarCsv, reaisCsv } from './csv'
 import { diaCurto, type Periodo } from './periodo'
-import { ROTULO_FORMA, ROTULO_TIPO, type Movimentacao, type Resumo, type Situacao } from './tipos'
+import { FORMAS_A960, FORMAS_EXTERNAS, ROTULO_FORMA, ROTULO_TIPO, type Movimentacao, type Resumo, type Situacao } from './tipos'
 
 /** Texto curto da situação de um ticket: "No pátio", "PIX", "Estornada (Débito)"… */
 export function situacaoDoTicket(m: Pick<Movimentacao, 'saida_em' | 'forma' | 'estornada_em'>): string {
@@ -92,7 +92,8 @@ export function csvResumo(r: Resumo, nomeEstab: string): string {
     ['Valor confirmado pelo gerente (R$)', reaisCsv(r.confirmado_gerente_centavos)],
     [],
     ['Forma', 'Pagamentos', 'Valor (R$)'],
-    ...(['DEBITO', 'CREDITO', 'PIX'] as const).map((f) => [ROTULO_FORMA[f], r.por_forma[f].quantidade, reaisCsv(r.por_forma[f].total_centavos)]),
+    ...[...FORMAS_A960, ...FORMAS_EXTERNAS.filter((f) => (r.por_forma[f]?.quantidade ?? 0) > 0)]
+      .map((f) => [ROTULO_FORMA[f], r.por_forma[f]?.quantidade ?? 0, reaisCsv(r.por_forma[f]?.total_centavos ?? 0)]),
     [],
     ['Dia', 'Pagamentos', 'Faturamento (R$)'],
     ...r.por_dia.map((d) => [diaCurto(d.dia), d.pagamentos, reaisCsv(d.total_centavos)]),

@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { dataHoraEmSaoPaulo, diaEmSaoPaulo, diaPorExtenso } from '../lib/formatar'
 import { buscarTerminais, ultimoContato } from '../lib/dados'
-import type { Resumo, Terminal } from '../lib/tipos'
+import type { AvisoDono, Resumo, Terminal } from '../lib/tipos'
+import { Aviso } from '../componentes/Aviso'
 import { useEstabelecimento } from '../componentes/Painel'
 import { CabecalhoPagina } from '../componentes/CabecalhoPagina'
 import { AvisoSimulados, BlocoFaturamento, EntradasPorHora, Indicadores, PorForma } from '../componentes/Resumo'
@@ -17,6 +18,7 @@ export function VisaoGeral() {
   const estab = useEstabelecimento()
   const [resumo, setResumo] = useState<Resumo | null>(null)
   const [semana, setSemana] = useState<Resumo | null>(null)
+  const [avisos, setAvisos] = useState<AvisoDono[]>([])
   const [terminais, setTerminais] = useState<Terminal[]>([])
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -28,14 +30,17 @@ export function VisaoGeral() {
     setHoje(dia)
     setCarregando(true)
     try {
-      const [r, s, t] = await Promise.all([
+      const [r, s, t, av] = await Promise.all([
         supabase.rpc('resumo_periodo', { p_estabelecimento: estab.id, p_inicio: dia, p_fim: dia }),
         supabase.rpc('resumo_periodo', { p_estabelecimento: estab.id, p_inicio: somarDias(dia, -6), p_fim: dia }),
         buscarTerminais(estab.id),
+        supabase.from('avisos').select('id, tipo, mensagem, criado_em').eq('estabelecimento_id', estab.id)
+          .gte('criado_em', new Date(Date.now() - 7 * 864e5).toISOString()).order('criado_em', { ascending: false }).limit(5),
       ])
       if (r.error) throw r.error
       setResumo(r.data as Resumo)
       setSemana(s.error ? null : (s.data as Resumo))
+      setAvisos(av.error ? [] : (av.data as AvisoDono[]))
       setTerminais(t)
       setLidoEm(new Date())
       setErro(null)
@@ -65,6 +70,11 @@ export function VisaoGeral() {
         !erro && <EsqueletoResumo />
       ) : (
         <>
+          {avisos.map((a) => (
+            <Aviso key={a.id} tipo="atencao" titulo={`Saída em duplicidade · ${dataHoraEmSaoPaulo(a.criado_em)}`}>
+              {a.mensagem}
+            </Aviso>
+          ))}
           <AvisoSimulados r={resumo} />
           <div className="topo-grade">
             <BlocoFaturamento r={resumo} />

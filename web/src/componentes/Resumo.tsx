@@ -2,11 +2,10 @@
 import { Link } from 'react-router'
 import { permanencia, plural, reais } from '../lib/formatar'
 import { diaComSemana } from '../lib/periodo'
-import { ROTULO_FORMA, type FormaPaga, type Resumo } from '../lib/tipos'
+import { FORMAS_A960, FORMAS_EXTERNAS, ROTULO_FORMA, type Resumo } from '../lib/tipos'
 import { GraficoPorHora } from './GraficoPorHora'
 import { Aviso } from './Aviso'
 
-const FORMAS: FormaPaga[] = ['DEBITO', 'CREDITO', 'PIX']
 
 export function AvisoSimulados({ r }: { r: Resumo }) {
   if (!r.inclui_simulados) return null
@@ -43,8 +42,8 @@ export function PorForma({ r }: { r: Resumo }) {
   return (
     <section className="cartao" aria-labelledby="t-formas">
       <h2 id="t-formas">Por forma de pagamento</h2>
-      {FORMAS.map((f) => {
-        const total = r.por_forma[f]
+      {[...FORMAS_A960, ...FORMAS_EXTERNAS.filter((f) => (r.por_forma[f]?.quantidade ?? 0) > 0)].map((f) => {
+        const total = r.por_forma[f] ?? { quantidade: 0, total_centavos: 0 }
         const fracao = r.faturamento_centavos === 0 ? 0 : total.total_centavos / r.faturamento_centavos
         return (
           <div className="forma" key={f}>
